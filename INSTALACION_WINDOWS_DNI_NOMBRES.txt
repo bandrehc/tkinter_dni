@@ -1,0 +1,181 @@
+INSTALACION - BUSCADOR DNI POR NOMBRES
+=======================================
+Sistema operativo: Windows 10 / Windows 11
+Fecha: 2026-06-09
+URL consultada: https://buscardniperu.com/buscar-dni-por-nombres/
+
+
+REQUISITOS PREVIOS
+------------------
+1. Google Chrome instalado (version 115 o superior)
+   Descargar en: https://www.google.com/chrome/
+
+2. Python 3.10 o superior instalado
+   Descargar en: https://www.python.org/downloads/
+   IMPORTANTE: Durante la instalacion marcar la casilla
+               "Add Python to PATH"
+
+
+PASO 1 - VERIFICAR PYTHON
+--------------------------
+Abrir CMD o PowerShell y ejecutar:
+
+    python --version
+
+Debe mostrar: Python 3.10.x o superior.
+Si aparece error, reiniciar el equipo o reinstalar Python con "Add to PATH" activo.
+
+
+PASO 2 - CHROMEDRIVER (AUTOMATICO DESDE SELENIUM 4.6+)
+-------------------------------------------------------
+Selenium 4.15+ gestiona ChromeDriver automaticamente.
+No es necesario descargarlo manualmente.
+
+Si necesita instalarlo manualmente:
+  a) Ver version de Chrome: Menu > Ayuda > Informacion de Google Chrome
+  b) Descargar en: https://chromedriver.chromium.org/downloads
+  c) Colocar chromedriver.exe en la carpeta del script o en el PATH del sistema
+
+
+PASO 3 - INSTALAR DEPENDENCIAS
+--------------------------------
+Abrir CMD o PowerShell en la carpeta dni_nombres_search/ y ejecutar:
+
+    pip install -r requirements.txt
+
+Dependencias instaladas:
+  - selenium       : automatizacion del navegador
+  - pandas         : manejo y exportacion de datos
+  - openpyxl       : exportacion a Excel (.xlsx)
+  - pyarrow        : exportacion a Parquet (.parquet)
+
+Si pip no se reconoce usar:
+
+    python -m pip install -r requirements.txt
+
+
+PASO 4 - EJECUTAR LA APLICACION
+---------------------------------
+
+Interfaz grafica (GUI) - 3 pestanas (Individual, Masiva, Guia):
+
+    python consulta_dni_nombres_gui.py
+
+Modo consola (CLI):
+
+    python consulta_dni_nombres_console.py HERRERA HERRERA MARIA
+    python consulta_dni_nombres_console.py -f lista.csv -o resultados.xlsx --formato xlsx
+    python consulta_dni_nombres_console.py --help
+
+Opciones del modo consola:
+  paterno materno nombres   Consulta directa (3 argumentos)
+  -f ARCHIVO                Archivo CSV/Excel con 3 columnas
+  -o SALIDA                 Archivo de salida (ej: resultados.xlsx)
+  --formato                 Formato: xlsx, csv, txt, parquet, html
+  --delay SEG               Pausa entre consultas (0.10 a 0.20, default 0.15)
+  --no-headless             Mostrar ventana del navegador
+  --json                    Imprimir resultados en JSON (stdout)
+
+
+ESTRUCTURA DE ARCHIVOS
+------------------------
+dni_nombres_search/
+  consulta_dni_nombres_gui.py          Aplicacion con interfaz grafica (3 pestanas)
+  consulta_dni_nombres_console.py      Aplicacion de linea de comandos
+  requirements.txt                     Dependencias Python
+  INSTALACION_WINDOWS_DNI_NOMBRES.txt  Este archivo
+
+
+FORMATO DE ENTRADA (MASIVO)
+-----------------------------
+Cada linea debe tener 3 campos separados por coma:
+
+    apellidopaterno,apellidomaterno,nombres
+
+Ejemplos:
+    HERRERA,HERRERA,MARIA
+    GOMEZ,GARCIA,CARLOS ALBERTO
+    LOPEZ,,ANA LUCIA        (apellido materno vacio es valido)
+
+El separador puede ser coma (,), punto y coma (;) o tabulacion.
+
+
+FORMATO DE ARCHIVO EXCEL/CSV
+------------------------------
+El archivo debe tener exactamente 3 columnas en las primeras 3 columnas:
+  Columna A (primera):  Apellido Paterno
+  Columna B (segunda):  Apellido Materno
+  Columna C (tercera):  Nombres
+
+La primera fila puede ser encabezado (se detecta automaticamente).
+Las columnas adicionales son ignoradas.
+
+
+RESULTADOS POSIBLES POR CONSULTA
+----------------------------------
+  DNI numerico  ->  Persona encontrada con 1 resultado unico.
+  Sin Datos     ->  No se encontro la persona en la base de datos.
+  Homonimia     ->  Existen multiples personas con esos datos.
+                    Agregar mas informacion para afinar la busqueda.
+  ERROR: ...    ->  Fallo tecnico (timeout, red, estructura de pagina).
+
+
+RENDIMIENTO ESPERADO
+---------------------
+  Pausa entre consultas: 0.15 segundos (configurable 0.10 a 0.20)
+  1000 consultas en aproximadamente 3 a 5 minutos segun la red
+  Reintentos automaticos: 3 intentos con timeouts 2s, 4s, 6s
+  Sin Datos y Homonimia se retornan inmediatamente sin reintentar
+
+
+TROUBLESHOOTING
+----------------
+
+Problema: "chromedriver executable needs to be in PATH"
+Solucion: Actualizar Selenium
+          pip install --upgrade selenium
+
+Problema: "ModuleNotFoundError: No module named 'selenium'"
+Solucion: pip install -r requirements.txt
+
+Problema: "ModuleNotFoundError: No module named 'tkinter'"
+Solucion: Reinstalar Python oficial desde python.org con instalacion completa.
+          Tkinter viene incluido en la instalacion estandar de Python.
+
+Problema: Todos los resultados son "Sin Datos"
+Solucion 1: Verificar conexion a internet.
+Solucion 2: Abrir la URL manualmente en Chrome para confirmar que funciona:
+            https://buscardniperu.com/buscar-dni-por-nombres/
+Solucion 3: La pagina puede estar en mantenimiento. Reintentar en unos minutos.
+Solucion 4: Verificar que los nombres esten en MAYUSCULAS (como aparecen en RENIEC).
+
+Problema: Muchos errores de timeout
+Solucion 1: Aumentar la pausa a 0.20s.
+Solucion 2: Verificar velocidad de internet (se necesita minimo 5 Mbps).
+Solucion 3: Reducir el numero de consultas simultaneas.
+            La aplicacion ya usa una sola instancia de Chrome.
+
+Problema: "Homonimia" en casi todos los resultados
+Solucion: Los nombres ingresados son demasiado comunes. La busqueda devuelve
+          multiples resultados cuando hay varias personas con esos apellidos y nombres.
+          No hay forma de resolver homonimia automaticamente sin mas datos.
+
+Problema: "PermissionError" al exportar
+Solucion: Cerrar el archivo si esta abierto en Excel u otro programa.
+
+Problema: Error al cargar archivo Excel
+Solucion: Asegurarse que el archivo tiene exactamente 3 columnas en A, B, C.
+          La primera fila puede ser encabezado o datos directamente.
+          No debe tener columnas combinadas (merge) en las primeras 3 columnas.
+
+
+NOTAS ADICIONALES
+------------------
+  La aplicacion utiliza Chrome en modo headless (sin ventana visible) para
+  mayor velocidad. Ejecutar con --no-headless para ver el navegador.
+
+  Los resultados de tipo "Homonimia" deben resolverse manualmente buscando
+  directamente en la URL del servicio con datos adicionales.
+
+  La disponibilidad del servicio depende del sitio externo buscardniperu.com.
+  La estructura HTML de la pagina puede cambiar sin previo aviso.
